@@ -18,6 +18,7 @@ import {
 import fs from 'fs';
 import { connections } from './db.js';
 import { unpackAndDecrypt } from './crypto.js';
+import { attachDeleteObjectsMd5Middleware } from '../utils/s3Middleware.js';
 import type { BucketInfo, ObjectInfo, ObjectMetadata } from '../types/index.js';
 
 export type { BucketInfo, ObjectInfo, ObjectMetadata };
@@ -44,7 +45,7 @@ export interface S3ConnectionConfig {
 // DeleteObjects), so AWS S3 behavior is unchanged.
 function getS3Client(configOverride?: S3ConnectionConfig): S3Client {
   if (configOverride) {
-    return new S3Client({
+    return attachDeleteObjectsMd5Middleware(new S3Client({
       endpoint: configOverride.endpoint,
       region: configOverride.region || 'us-east-1',
       credentials: {
@@ -54,7 +55,7 @@ function getS3Client(configOverride?: S3ConnectionConfig): S3Client {
       forcePathStyle: configOverride.forcePathStyle ?? true,
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
-    });
+    }));
   }
 
   // Get active connection from DB
@@ -68,7 +69,7 @@ function getS3Client(configOverride?: S3ConnectionConfig): S3Client {
   const accessKey = unpackAndDecrypt(active.access_key_enc);
   const secretKey = unpackAndDecrypt(active.secret_key_enc);
 
-  return new S3Client({
+  return attachDeleteObjectsMd5Middleware(new S3Client({
     endpoint: active.endpoint,
     region: active.region || 'us-east-1',
     credentials: {
@@ -78,7 +79,7 @@ function getS3Client(configOverride?: S3ConnectionConfig): S3Client {
     forcePathStyle: !!active.force_path_style,
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
-  });
+  }));
 }
 
 export async function listBuckets(config?: S3ConnectionConfig): Promise<BucketInfo[]> {
