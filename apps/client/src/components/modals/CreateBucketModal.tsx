@@ -8,9 +8,10 @@ interface CreateBucketModalProps {
     onChange: (value: string) => void;
     onClose: () => void;
     onCreate: () => Promise<void> | void;
+    forcePathStyle?: boolean;
 }
 
-export function CreateBucketModal({ isOpen, value, onChange, onClose, onCreate }: CreateBucketModalProps) {
+export function CreateBucketModal({ isOpen, value, onChange, onClose, onCreate, forcePathStyle = false }: CreateBucketModalProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [touched, setTouched] = useState(false);
     const inputId = useId();
@@ -18,7 +19,7 @@ export function CreateBucketModal({ isOpen, value, onChange, onClose, onCreate }
     const errorId = useId();
 
     // Validate on every change
-    const validation = useMemo(() => validateBucketName(value), [value]);
+    const validation = useMemo(() => validateBucketName(value, { pathStyle: forcePathStyle }), [value, forcePathStyle]);
     const showError = touched && !validation.valid && value.trim();
 
     if (!isOpen) return null;
@@ -75,7 +76,9 @@ export function CreateBucketModal({ isOpen, value, onChange, onClose, onCreate }
                         </p>
                     ) : (
                         <p id={hintId} className="text-xs text-foreground-muted">
-                            3–63 characters: lowercase letters, numbers, and hyphens
+                            {forcePathStyle
+                                ? '3-63 characters: lowercase letters, numbers, dots, hyphens, and underscores'
+                                : '3-63 characters: lowercase letters, numbers, dots, and hyphens'}
                         </p>
                     )}
                 </div>

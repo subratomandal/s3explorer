@@ -35,7 +35,8 @@ router.get('/', async (req: Request, res: Response) => {
 
 router.post('/', async (req: Request, res: Response) => {
   try {
-    if (connections.getActive()?.bucket) {
+    const active = connections.getActive();
+    if (active?.bucket) {
       return res.status(403).json({ error: 'Creating buckets is disabled for single-bucket connections. Unpin the connection to manage buckets.' });
     }
 
@@ -43,8 +44,13 @@ router.post('/', async (req: Request, res: Response) => {
     if (!name) {
       return res.status(400).json({ error: 'Bucket name required' });
     }
-    if (!isValidBucketName(name)) {
-      return res.status(400).json({ error: 'Invalid bucket name. Use lowercase letters, numbers, and hyphens.' });
+    const pathStyle = !!active?.force_path_style;
+    if (!isValidBucketName(name, { pathStyle })) {
+      return res.status(400).json({
+        error: pathStyle
+          ? 'Invalid bucket name. Use 3–63 letters, numbers, dots, hyphens, or underscores.'
+          : 'Invalid bucket name. Use 3–63 lowercase letters, numbers, dots, and hyphens (enable Path-style URLs for underscores).',
+      });
     }
 
     await s3.createBucket(name);

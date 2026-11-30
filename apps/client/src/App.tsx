@@ -970,6 +970,7 @@ export default function App() {
           onChange={setNewName}
           onClose={() => { setNewName(''); setShowNewBucket(false); }}
           onCreate={handleCreateBucket}
+          forcePathStyle={activeConnection?.forcePathStyle ?? false}
         />
 
         <CreateFolderModal
