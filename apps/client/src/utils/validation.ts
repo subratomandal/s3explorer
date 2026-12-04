@@ -1,8 +1,9 @@
 /**
  * S3 bucket naming rules:
  * - 3-63 characters long
- * - Only lowercase letters, numbers, and hyphens
  * - Must start and end with a letter or number
+ * - Virtual-host style: lowercase letters, numbers, dots, and hyphens
+ * - Path-style: also allows underscores
  * - Cannot contain consecutive periods
  * - Cannot be formatted as an IP address (e.g., 192.168.5.4)
  */
@@ -12,8 +13,9 @@ export interface ValidationResult {
     error?: string;
 }
 
-export function validateBucketName(name: string): ValidationResult {
+export function validateBucketName(name: string, options?: { pathStyle?: boolean }): ValidationResult {
     const trimmed = name.trim().toLowerCase();
+    const pathStyle = options?.pathStyle ?? false;
 
     if (!trimmed) {
         return { valid: false, error: 'Bucket name is required' };
@@ -35,12 +37,21 @@ export function validateBucketName(name: string): ValidationResult {
         return { valid: false, error: 'Bucket name must end with a letter or number' };
     }
 
-    if (!/^[a-z0-9-]+$/.test(trimmed)) {
-        return { valid: false, error: 'Only lowercase letters, numbers, and hyphens allowed' };
+    if (trimmed.includes('..')) {
+        return { valid: false, error: 'Cannot contain consecutive periods' };
     }
 
-    if (/--/.test(trimmed)) {
-        return { valid: false, error: 'Cannot contain consecutive hyphens' };
+    if (!/^[a-z0-9._-]+$/.test(trimmed)) {
+        return {
+            valid: false,
+            error: pathStyle
+                ? 'Only lowercase letters, numbers, dots, hyphens, and underscores allowed'
+                : 'Only lowercase letters, numbers, dots, and hyphens allowed',
+        };
+    }
+
+    if (!pathStyle && trimmed.includes('_')) {
+        return { valid: false, error: 'Underscores require a Path-style URLs connection' };
     }
 
     // Check for IP address format

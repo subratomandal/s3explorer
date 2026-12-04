@@ -8,6 +8,13 @@ const router = Router();
 
 const INVALID_REGION_MSG = 'Invalid region. Use letters, numbers, dots, and hyphens (max 64 chars).';
 
+function invalidBucketMsg(pathStyle: boolean): string {
+  if (pathStyle) {
+    return 'Invalid bucket name. Use 3–63 letters, numbers, dots, hyphens, or underscores.';
+  }
+  return 'Invalid bucket name. Use 3–63 lowercase letters, numbers, dots, and hyphens (enable Path-style URLs for underscores or uppercase).';
+}
+
 // Free-text region from the UI (custom providers like Garage). Empty means "use the default".
 function parseRegion(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
@@ -70,8 +77,9 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
 
-    if (bucket && !isValidBucketName(bucket)) {
-      res.status(400).json({ error: 'Invalid bucket name. Use 3–63 lowercase letters, numbers, dots, and hyphens.' });
+    const effectivePathStyle = forcePathStyle ?? true;
+    if (bucket && !isValidBucketName(bucket, { pathStyle: effectivePathStyle })) {
+      res.status(400).json({ error: invalidBucketMsg(effectivePathStyle) });
       return;
     }
 
@@ -146,11 +154,6 @@ router.put('/:id', async (req: Request, res: Response) => {
     const region = parseRegion(req.body.region);
     const bucket = req.body.bucket !== undefined ? (req.body.bucket?.trim() || null) : undefined;
 
-    if (bucket && !isValidBucketName(bucket)) {
-      res.status(400).json({ error: 'Invalid bucket name. Use 3–63 lowercase letters, numbers, dots, and hyphens.' });
-      return;
-    }
-
     if (region && !isValidRegion(region)) {
       res.status(400).json({ error: INVALID_REGION_MSG });
       return;
@@ -159,6 +162,13 @@ router.put('/:id', async (req: Request, res: Response) => {
     const existing = connections.getById(id);
     if (!existing) {
       res.status(404).json({ error: 'Connection not found' });
+      return;
+    }
+
+    const effectivePathStyle = forcePathStyle ?? !!existing.force_path_style;
+    const finalBucket = bucket !== undefined ? bucket : existing.bucket;
+    if (finalBucket && !isValidBucketName(finalBucket, { pathStyle: effectivePathStyle })) {
+      res.status(400).json({ error: invalidBucketMsg(effectivePathStyle) });
       return;
     }
 
@@ -284,8 +294,9 @@ router.post('/test', async (req: Request, res: Response) => {
       return;
     }
 
-    if (bucket && !isValidBucketName(bucket)) {
-      res.status(400).json({ error: 'Invalid bucket name. Use 3–63 lowercase letters, numbers, dots, and hyphens.' });
+    const effectivePathStyle = forcePathStyle ?? true;
+    if (bucket && !isValidBucketName(bucket, { pathStyle: effectivePathStyle })) {
+      res.status(400).json({ error: invalidBucketMsg(effectivePathStyle) });
       return;
     }
 
